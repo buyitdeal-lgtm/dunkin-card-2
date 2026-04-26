@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍩 DD Card Stack</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --o: #FF671F;
+  --pk: #EB2081;
+  --dark: #130800;
+  --dark2: #1C0D00;
+  --cream: #FFF3E8;
+  --muted: #7A5540;
+  --green: #27AE60;
+  --gl: #2ECC71;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--dark); color: var(--cream); min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 55% 45% at 0% 0%, rgba(255,103,31,0.13) 0%, transparent 60%),
+    radial-gradient(ellipse 45% 40% at 100% 100%, rgba(235,32,129,0.09) 0%, transparent 60%);
+}
+
+/* HEADER */
+header {
+  display: flex; align-items: center; gap: 14px; padding: 12px 22px;
+  border-bottom: 1px solid rgba(255,103,31,0.2);
+  background: rgba(19,8,0,0.96); backdrop-filter: blur(14px);
+  position: sticky; top: 0; z-index: 200; flex-wrap: wrap;
+}
+.logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; letter-spacing: 3px; line-height: 1; }
+.logo em { color: var(--o); font-style: normal; }
+.tagline { font-size: 0.62rem; color: var(--muted); letter-spacing: 1px; margin-top: 1px; }
+.hstats { margin-left: auto; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.hs { text-align: center; }
+.hn { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; line-height: 1; color: var(--o); }
+.hn.g { color: var(--gl); } .hn.gold { color: #F4C430; }
+.hl { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.hdiv { width: 1px; height: 28px; background: rgba(255,103,31,0.15); }
+
+/* LAYOUT */
+.app { display: grid; grid-template-columns: 1fr 390px; height: calc(100vh - 60px); }
+
+/* LEFT FOCUS */
+.focus-side { display: flex; flex-direction: column; border-right: 1px solid rgba(255,103,31,0.13); overflow: hidden; }
+.steps {
+  display: flex; align-items: center; padding: 10px 22px;
+  border-bottom: 1px solid rgba(255,103,31,0.1); background: rgba(19,8,0,0.5); flex-shrink: 0;
+}
+.step { display: flex; align-items: center; gap: 6px; font-size: 0.68rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.snum { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255,103,31,0.25); display: flex; align-items: center; justify-content: center; font-size: 0.62rem; font-weight: 700; flex-shrink: 0; }
+.step.active .snum { background: var(--o); border-color: var(--o); color: #fff; }
+.step.active { color: var(--cream); }
+.step.done .snum { background: var(--green); border-color: var(--green); color: #fff; }
+.step-line { flex: 1; height: 1px; background: rgba(255,103,31,0.15); margin: 0 8px; }
+
+.card-display { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 22px 22px; overflow-y: auto; }
+.card-counter { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 14px; font-weight: 600; }
+.card-counter em { color: var(--o); font-style: normal; }
+
+.big-card {
+  width: 100%; max-width: 400px;
+  background: linear-gradient(135deg, #2A1200 0%, #1A0A00 50%, #220D00 100%);
+  border: 1px solid rgba(255,103,31,0.28); border-radius: 16px; padding: 22px 22px 18px;
+  cursor: pointer; position: relative;
+  box-shadow: 0 18px 55px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,103,31,0.07) inset;
+  margin-bottom: 6px; transition: transform 0.2s, box-shadow 0.2s; user-select: none;
+}
+.big-card:hover { transform: translateY(-3px); box-shadow: 0 26px 65px rgba(0,0,0,0.55), 0 0 28px rgba(255,103,31,0.13); }
+.big-card::before { content:''; position:absolute; inset:0; border-radius:16px; background:radial-gradient(ellipse at 25% 25%, rgba(255,103,31,0.07) 0%, transparent 60%); pointer-events:none; }
+.tap-hint { font-size: 0.61rem; color: var(--muted); text-align: center; margin-bottom: 14px; }
+.tap-hint span { color: var(--o); font-weight: 600; }
+
+.bc-dd { font-family: 'Bebas Neue', sans-serif; font-size: 0.85rem; letter-spacing: 3px; color: var(--o); opacity: 0.65; margin-bottom: 16px; }
+.bc-lbl { font-size: 0.56rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 4px; }
+.bc-number { font-family: 'DM Mono', monospace; font-size: 1.25rem; letter-spacing: 2.5px; color: var(--cream); margin-bottom: 14px; line-height: 1.4; }
+.bc-bottom { display: flex; align-items: flex-end; justify-content: space-between; }
+.bc-pin { font-family: 'DM Mono', monospace; font-size: 1.35rem; letter-spacing: 4px; color: var(--o); }
+.bc-bal-amt { font-family: 'Bebas Neue', sans-serif; font-size: 1.55rem; color: var(--gl); letter-spacing: 1px; text-align: right; }
+.bc-bal-lbl { font-size: 0.56rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); text-align: right; }
+
+.copy-row { display: flex; gap: 8px; margin-bottom: 14px; width: 100%; max-width: 400px; }
+.cbtn { flex: 1; padding: 10px 0; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.79rem; cursor: pointer; border: none; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.cbtn-num { background: rgba(255,103,31,0.14); border: 1px solid rgba(255,103,31,0.35); color: var(--o); }
+.cbtn-num:hover { background: rgba(255,103,31,0.24); }
+.cbtn-pin { background: rgba(255,103,31,0.07); border: 1px solid rgba(255,103,31,0.2); color: rgba(255,103,31,0.75); }
+.cbtn-pin:hover { background: rgba(255,103,31,0.14); }
+.cbtn.copied { background: rgba(46,204,113,0.14)!important; border-color: var(--gl)!important; color: var(--gl)!important; }
+
+.dunkin-link { display:flex; align-items:center; justify-content:center; gap:7px; padding:10px 18px; border-radius:9px; background:var(--o); color:#fff; font-weight:700; font-size:0.83rem; text-decoration:none; cursor:pointer; border:none; font-family:'DM Sans',sans-serif; transition:all 0.15s; margin-bottom:16px; width:100%; max-width:400px; }
+.dunkin-link:hover { background:#e05a15; transform:translateY(-1px); }
+
+.balance-section { width:100%; max-width:400px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,103,31,0.18); border-radius:12px; padding:15px 17px; margin-bottom:13px; }
+.bal-label { font-size:0.62rem; text-transform:uppercase; letter-spacing:1.3px; color:var(--muted); margin-bottom:9px; font-weight:600; }
+.bal-input-wrap { display:flex; gap:8px; align-items:center; }
+.dollar { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:var(--o); }
+.bal-input { flex:1; background:transparent; border:none; border-bottom:2px solid rgba(255,103,31,0.35); color:var(--cream); font-family:'Bebas Neue',sans-serif; font-size:2rem; outline:none; padding:0 4px; transition:border-color 0.2s; }
+.bal-input:focus { border-color:var(--o); }
+.bal-input::placeholder { color:rgba(255,243,232,0.18); }
+.skip-zero { margin-top:8px; display:flex; align-items:center; gap:7px; }
+.skip-zero label { font-size:0.7rem; color:var(--muted); cursor:pointer; margin:0; }
+.skip-zero input[type=checkbox] { accent-color:var(--o); cursor:pointer; }
+
+.nav-row { display:flex; gap:8px; width:100%; max-width:400px; }
+.nbtn { flex:1; padding:12px; border-radius:9px; font-family:'DM Sans',sans-serif; font-weight:700; font-size:0.84rem; cursor:pointer; border:none; transition:all 0.15s; }
+.nbtn-prev { background:rgba(255,255,255,0.05); border:1px solid rgba(255,103,31,0.15); color:var(--muted); }
+.nbtn-prev:hover { color:var(--cream); border-color:rgba(255,103,31,0.35); }
+.nbtn-next { background:var(--o); color:#fff; flex:2; }
+.nbtn-next:hover { background:#e05a15; transform:translateY(-1px); }
+.nbtn-skip { background:transparent; border:1px solid rgba(255,255,255,0.1); color:var(--muted); flex:0 0 auto; padding:12px 14px; font-size:0.74rem; }
+.nbtn-skip:hover { border-color:rgba(235,32,129,0.3); color:var(--pk); }
+
+.done-screen { text-align:center; padding:40px 20px; display:none; flex-direction:column; align-items:center; gap:10px; }
+.done-screen.show { display:flex; }
+.done-icon { font-size:3.5rem; }
+.done-title { font-family:'Bebas Neue',sans-serif; font-size:2.5rem; letter-spacing:3px; color:var(--gl); }
+.done-total { font-family:'Bebas Neue',sans-serif; font-size:3.5rem; color:var(--o); letter-spacing:2px; }
+.done-sub { font-size:0.77rem; color:var(--muted); }
+.done-restart { margin-top:8px; padding:11px 26px; background:var(--o); color:#fff; border:none; border-radius:9px; font-family:'DM Sans',sans-serif; font-weight:700; font-size:0.84rem; cursor:pointer; }
+.done-restart:hover { background:#e05a15; }
+
+/* RIGHT LIST */
+.list-side { display:flex; flex-direction:column; overflow:hidden; }
+.list-toolbar { padding:10px 13px; border-bottom:1px solid rgba(255,103,31,0.1); background:rgba(19,8,0,0.6); flex-shrink:0; }
+.lt-top { display:flex; align-items:center; gap:7px; margin-bottom:7px; }
+.lt-title { font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:1.5px; color:var(--o); }
+.lt-actions { margin-left:auto; display:flex; gap:4px; }
+.tbtn { padding:3px 8px; border-radius:5px; font-size:0.64rem; font-weight:700; cursor:pointer; border:1px solid rgba(255,103,31,0.2); background:transparent; color:var(--muted); font-family:'DM Sans',sans-serif; transition:all 0.14s; }
+.tbtn:hover { border-color:rgba(255,103,31,0.5); color:var(--cream); }
+.lt-search { position:relative; margin-bottom:7px; }
+.lt-search input { width:100%; padding:6px 10px 6px 27px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,103,31,0.15); border-radius:7px; color:var(--cream); font-size:0.76rem; outline:none; font-family:'DM Sans',sans-serif; transition:border-color 0.2s; }
+.lt-search input:focus { border-color:var(--o); }
+.lt-si { position:absolute; left:8px; top:50%; transform:translateY(-50%); font-size:0.73rem; opacity:0.3; pointer-events:none; }
+
+/* SORT + FILTER ROW */
+.sort-filter-row { display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-bottom:0; }
+.filters { display:flex; gap:4px; flex-wrap:wrap; }
+.fb { padding:3px 8px; border-radius:20px; font-size:0.63rem; font-weight:600; cursor:pointer; border:1px solid rgba(255,103,31,0.15); background:transparent; color:var(--muted); font-family:'DM Sans',sans-serif; transition:all 0.14s; }
+.fb.on { background:var(--o); border-color:var(--o); color:#fff; }
+.fb:hover:not(.on) { border-color:rgba(255,103,31,0.4); color:var(--cream); }
+
+.sort-divider { width:1px; height:20px; background:rgba(255,103,31,0.15); margin:0 2px; }
+.sort-label { font-size:0.6rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; white-space:nowrap; }
+.sb { padding:3px 8px; border-radius:20px; font-size:0.63rem; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all 0.14s; border:1px solid rgba(255,103,31,0.15); background:transparent; color:var(--muted); white-space:nowrap; }
+.sb.on { background:rgba(235,32,129,0.18); border-color:var(--pk); color:var(--pk); }
+.sb:hover:not(.on) { border-color:rgba(235,32,129,0.3); color:var(--cream); }
+
+.prog-wrap { padding:7px 13px; border-bottom:1px solid rgba(255,103,31,0.08); flex-shrink:0; }
+.prog-bar { height:3px; background:rgba(255,103,31,0.1); border-radius:3px; overflow:hidden; margin-bottom:3px; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--o),var(--pk)); border-radius:3px; transition:width 0.4s ease; }
+.prog-text { display:flex; justify-content:space-between; font-size:0.59rem; color:var(--muted); }
+
+.card-list { flex:1; overflow-y:auto; }
+.card-list::-webkit-scrollbar { width:4px; }
+.card-list::-webkit-scrollbar-thumb { background:rgba(255,103,31,0.2); border-radius:4px; }
+
+.card-row { padding:9px 13px; border-bottom:1px solid rgba(255,103,31,0.07); cursor:pointer; transition:background 0.14s; display:flex; align-items:center; gap:8px; }
+.card-row:hover { background:rgba(255,103,31,0.05); }
+.card-row.active { background:rgba(255,103,31,0.12); border-left:3px solid var(--o); padding-left:10px; }
+.card-row.done { background:rgba(39,174,96,0.04); }
+.card-row.done:hover { background:rgba(39,174,96,0.07); }
+.card-row.skipped { opacity:0.36; }
+.cr-rank { font-family:'Bebas Neue',sans-serif; font-size:0.85rem; color:rgba(255,103,31,0.3); min-width:22px; flex-shrink:0; }
+.cr-info { flex:1; min-width:0; }
+.cr-nick { font-weight:600; font-size:0.77rem; color:var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cr-num { font-family:'DM Mono',monospace; font-size:0.61rem; color:rgba(255,243,232,0.38); }
+.cr-right { display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex-shrink:0; }
+.cr-bal { font-family:'Bebas Neue',sans-serif; font-size:1rem; color:var(--gl); }
+.cr-bal.zero { color:var(--muted); }
+.badge { display:inline-block; padding:2px 6px; border-radius:20px; font-size:0.57rem; font-weight:700; }
+.b-pending { background:rgba(255,103,31,0.1); color:rgba(255,103,31,0.7); border:1px solid rgba(255,103,31,0.2); }
+.b-done { background:rgba(39,174,96,0.1); color:var(--gl); border:1px solid rgba(39,174,96,0.25); }
+.b-skip { background:rgba(255,255,255,0.05); color:var(--muted); border:1px solid rgba(255,255,255,0.1); }
+
+.export-bar { padding:9px 13px; border-top:1px solid rgba(255,103,31,0.1); background:rgba(19,8,0,0.6); display:flex; gap:6px; flex-shrink:0; }
+.ebtn { flex:1; padding:8px; border-radius:7px; font-size:0.73rem; font-weight:700; cursor:pointer; border:none; font-family:'DM Sans',sans-serif; transition:all 0.15s; }
+.ebtn-o { background:var(--o); color:#fff; } .ebtn-o:hover { background:#e05a15; }
+.ebtn-g { background:transparent; border:1px solid rgba(255,103,31,0.2); color:var(--muted); } .ebtn-g:hover { border-color:rgba(255,103,31,0.5); color:var(--cream); }
+
+/* ══ BARCODE MODAL ══ */
+.bc-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,0.92); backdrop-filter:blur(10px);
+  z-index:1000; align-items:center; justify-content:center; padding:16px;
+  flex-direction:column; gap:14px;
+}
+.bc-overlay.open { display:flex; }
+
+/* nav arrows outside the card */
+.bc-nav {
+  display:flex; gap:12px; align-items:center; justify-content:center;
+  width:100%; max-width:400px;
+}
+.bc-nav-btn {
+  padding:10px 22px; border-radius:10px;
+  font-family:'DM Sans',sans-serif; font-weight:700; font-size:0.88rem;
+  cursor:pointer; border:none; transition:all 0.18s;
+  display:flex; align-items:center; gap:7px; flex:1; justify-content:center;
+}
+.bc-prev { background:rgba(255,255,255,0.1); color:var(--cream); border:1px solid rgba(255,255,255,0.15); }
+.bc-prev:hover { background:rgba(255,255,255,0.18); }
+.bc-next { background:var(--o); color:#fff; flex:2; }
+.bc-next:hover { background:#e05a15; }
+.bc-counter { font-family:'Bebas Neue',sans-serif; font-size:1rem; color:var(--muted); letter-spacing:1px; text-align:center; }
+
+/* gift card */
+.gift-card {
+  width:340px; max-width:100%; background:#ffffff; border-radius:20px; overflow:hidden;
+  box-shadow:0 40px 90px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.08);
+  animation:cardPop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes cardPop { from{opacity:0;transform:scale(0.85) translateY(16px);}to{opacity:1;transform:scale(1) translateY(0);} }
+.gc-swipe { animation:gcSlide 0.22s ease; }
+@keyframes gcSlide { from{opacity:0;transform:translateX(30px);}to{opacity:1;transform:translateX(0);} }
+.gc-swipe-left { animation:gcSlideL 0.22s ease; }
+@keyframes gcSlideL { from{opacity:0;transform:translateX(-30px);}to{opacity:1;transform:translateX(0);} }
+
+.gc-head {
+  background:linear-gradient(135deg,#FF671F 0%,#e04800 45%,#EB2081 100%);
+  padding:18px 20px 14px; position:relative; overflow:hidden;
+}
+.gc-head::before { content:''; position:absolute; top:-40px; right:-40px; width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,0.07); }
+.gc-head::after { content:''; position:absolute; bottom:-25px; left:20px; width:90px; height:90px; border-radius:50%; background:rgba(255,255,255,0.05); }
+
+.dd-logo-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; position:relative; z-index:1; }
+.dd-badge { width:38px; height:38px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,0.2); }
+.dd-badge-inner { width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,#FF671F,#EB2081); display:flex; align-items:center; justify-content:center; }
+.dd-badge-d { color:#fff; font-family:'Bebas Neue',sans-serif; font-size:1rem; }
+.dd-text-name { font-family:'Bebas Neue',sans-serif; font-size:1.2rem; letter-spacing:2px; color:#fff; line-height:1; }
+.dd-text-sub { font-size:0.56rem; letter-spacing:2px; color:rgba(255,255,255,0.75); text-transform:uppercase; }
+
+.gc-card-type { color:rgba(255,255,255,0.65); font-size:0.54rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:1px; position:relative; z-index:1; }
+.gc-card-name { font-family:'Bebas Neue',sans-serif; font-size:1.45rem; letter-spacing:3px; color:#fff; line-height:1; position:relative; z-index:1; }
+
+.gc-body { padding:14px 18px 18px; background:#fff; }
+
+.gc-bal-pill { display:flex; align-items:center; justify-content:space-between; background:#FFF3E8; border:1px solid rgba(255,103,31,0.18); border-radius:10px; padding:10px 14px; margin-bottom:13px; }
+.gc-bal-lbl { font-size:0.56rem; text-transform:uppercase; letter-spacing:1.2px; color:#9A6040; font-weight:600; margin-bottom:2px; }
+.gc-bal-amt { font-family:'Bebas Neue',sans-serif; font-size:2rem; color:#FF671F; letter-spacing:1px; line-height:1; }
+.gc-bal-unknown { font-size:0.7rem; color:#bbb; font-style:italic; line-height:2.5; }
+.gc-bal-icon { font-size:1.5rem; }
+
+.gc-barcode-zone { background:#fff; border:1px solid #f0e8df; border-radius:10px; padding:10px 8px 5px; text-align:center; margin-bottom:11px; }
+#bcSvg { display:block; margin:0 auto; max-width:100%; }
+.gc-scan-label { font-size:0.58rem; text-transform:uppercase; letter-spacing:1.5px; color:#bbb; margin-top:5px; }
+
+.gc-details { display:flex; justify-content:space-between; align-items:flex-start; padding:9px 0; border-top:1px solid #f5ede6; margin-bottom:12px; }
+.gc-detail-lbl { font-size:0.55rem; text-transform:uppercase; letter-spacing:1.2px; color:#bbb; margin-bottom:2px; }
+.gc-detail-val { font-family:'DM Mono',monospace; font-size:0.76rem; color:#333; letter-spacing:1px; word-break:break-all; }
+.gc-pin-val { font-size:1.05rem; color:#FF671F; letter-spacing:3px; font-weight:700; font-family:'DM Mono',monospace; }
+
+.gc-actions { display:flex; gap:6px; }
+.gc-btn { flex:1; padding:9px 5px; border-radius:8px; font-family:'DM Sans',sans-serif; font-weight:700; font-size:0.73rem; cursor:pointer; border:none; transition:all 0.15s; text-align:center; }
+.gc-btn-close { background:#f5ede6; color:#7A5540; } .gc-btn-close:hover { background:#ead9cc; }
+.gc-btn-done { background:#27AE60; color:#fff; } .gc-btn-done:hover { background:#219150; }
+.gc-btn-skip { background:#f0f0f0; color:#999; } .gc-btn-skip:hover { background:#e0e0e0; }
+.gc-btn-web { background:#FF671F; color:#fff; font-size:0.7rem; } .gc-btn-web:hover { background:#e05a15; }
+
+/* CLOSE X */
+.bc-close-x {
+  position:absolute; top:14px; right:16px;
+  background:rgba(255,255,255,0.1); border:none; color:#fff;
+  width:30px; height:30px; border-radius:50%; font-size:1rem;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:background 0.15s; z-index:10;
+}
+.bc-close-x:hover { background:rgba(255,255,255,0.22); }
+
+/* TOAST */
+#toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:rgba(19,8,0,0.97); border:1px solid var(--o); border-radius:10px; padding:10px 20px; font-size:0.79rem; z-index:9999; display:none; white-space:nowrap; backdrop-filter:blur(10px); }
+
+/* MODAL */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); z-index:500; align-items:center; justify-content:center; }
+.modal-bg.open { display:flex; }
+.modal { background:var(--dark2); border:1px solid rgba(255,103,31,0.25); border-radius:14px; padding:24px; max-width:380px; width:92%; }
+.modal h2 { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; letter-spacing:2px; color:var(--o); margin-bottom:6px; }
+.modal p { font-size:0.77rem; color:var(--muted); line-height:1.6; margin-bottom:14px; }
+.modal-btns { display:flex; gap:8px; }
+.modal-btns button { flex:1; padding:9px; border-radius:7px; font-family:'DM Sans',sans-serif; font-weight:700; font-size:0.8rem; cursor:pointer; border:none; transition:all 0.14s; }
+.mbtn-o { background:var(--o); color:#fff; }
+.mbtn-g { background:transparent; border:1px solid rgba(255,103,31,0.25)!important; color:var(--muted); }
+
+@media(max-width:700px){
+  .app{grid-template-columns:1fr;height:auto;}
+  .list-side{height:42vh;border-top:1px solid rgba(255,103,31,0.13);}
+  .focus-side{min-height:58vh;}
+  .steps{display:none;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">DD <em>Card Stack</em></div>
+    <div class="tagline">Gift Card Balance Manager</div>
+  </div>
+  <div class="hstats">
+    <div class="hs"><div class="hn" id="hTotal">0</div><div class="hl">Cards</div></div>
+    <div class="hdiv"></div>
+    <div class="hs"><div class="hn g" id="hDone">0</div><div class="hl">Checked</div></div>
+    <div class="hdiv"></div>
+    <div class="hs"><div class="hn" style="color:var(--pk)" id="hLeft">0</div><div class="hl">Left</div></div>
+    <div class="hdiv"></div>
+    <div class="hs"><div class="hn gold" id="hBal">$0.00</div><div class="hl">Total Balance</div></div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- LEFT: FOCUS MODE -->
+  <div class="focus-side">
+    <div class="steps">
+      <div class="step" id="s1"><div class="snum">1</div>Copy Card #</div>
+      <div class="step-line"></div>
+      <div class="step" id="s2"><div class="snum">2</div>Copy PIN</div>
+      <div class="step-line"></div>
+      <div class="step" id="s3"><div class="snum">3</div>Check on Dunkin Site</div>
+      <div class="step-line"></div>
+      <div class="step" id="s4"><div class="snum">4</div>Log Balance → Next</div>
+    </div>
+
+    <div class="card-display" id="cardDisplay">
+      <div class="card-counter">Card <em id="curIdx">1</em> of <em id="totalCt">0</em></div>
+
+      <div class="big-card" onclick="openBarcode(currentIdx)">
+        <div class="bc-dd">DUNKIN' CARD</div>
+        <div class="bc-lbl">Card Number</div>
+        <div class="bc-number" id="dispNum">–</div>
+        <div class="bc-bottom">
+          <div><div class="bc-lbl">PIN</div><div class="bc-pin" id="dispPin">–</div></div>
+          <div><div class="bc-bal-lbl">Balance</div><div class="bc-bal-amt" id="dispBal">–</div></div>
+        </div>
+      </div>
+      <div class="tap-hint">👆 Tap card to show <span>barcode for cashier to scan</span></div>
+
+      <div class="copy-row">
+        <button class="cbtn cbtn-num" onclick="copyNum()">📋 Copy Card #</button>
+        <button class="cbtn cbtn-pin" onclick="copyPin()">📋 Copy PIN</button>
+      </div>
+
+      <a class="dunkin-link" href="https://www.dunkindonuts.com/en/dunkin-cards/check-balance" target="_blank">🌐 Open Dunkin Balance Page</a>
+
+      <div class="balance-section">
+        <div class="bal-label">Enter Balance from Dunkin Site</div>
+        <div class="bal-input-wrap">
+          <div class="dollar">$</div>
+          <input class="bal-input" type="number" id="balInput" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <div class="skip-zero">
+          <input type="checkbox" id="zeroCheck" onchange="handleZeroCheck()">
+          <label for="zeroCheck">$0.00 — card is empty</label>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nbtn nbtn-prev" onclick="goTo(currentIdx-1)">← Prev</button>
+        <button class="nbtn nbtn-next" onclick="saveAndNext()">Save & Next →</button>
+        <button class="nbtn nbtn-skip" onclick="skipCard()">Skip</button>
+      </div>
+    </div>
+
+    <div class="done-screen" id="doneScreen">
+      <div class="done-icon">🎉</div>
+      <div class="done-title">All Done!</div>
+      <div class="done-sub">Total balance across all checked cards</div>
+      <div class="done-total" id="doneTotal">$0.00</div>
+      <div class="done-sub" id="doneSub"></div>
+      <button class="done-restart" onclick="restartFromFirst()">↩ Review Cards</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: LIST -->
+  <div class="list-side">
+    <div class="list-toolbar">
+      <div class="lt-top">
+        <div class="lt-title">All Cards</div>
+        <div class="lt-actions">
+          <button class="tbtn" onclick="resetAll()">↩ Reset</button>
+          <button class="tbtn" onclick="confirmClear()">🗑 Clear</button>
+        </div>
+      </div>
+      <div class="lt-search">
+        <span class="lt-si">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search…" oninput="renderList()">
+      </div>
+      <div class="sort-filter-row">
+        <div class="filters">
+          <button class="fb on" id="f-all" onclick="setFilter('all')">All</button>
+          <button class="fb" id="f-pending" onclick="setFilter('pending')">Pending</button>
+          <button class="fb" id="f-done" onclick="setFilter('done')">✅ Done</button>
+          <button class="fb" id="f-skip" onclick="setFilter('skip')">Skipped</button>
+        </div>
+        <div class="sort-divider"></div>
+        <span class="sort-label">Sort:</span>
+        <button class="sb" id="sort-default" onclick="setSort('default')">Default</button>
+        <button class="sb" id="sort-bal" onclick="setSort('bal')">💰 Balance ↓</button>
+        <button class="sb" id="sort-num" onclick="setSort('num')">Card #</button>
+      </div>
+    </div>
+
+    <div class="prog-wrap">
+      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <div class="prog-text"><span id="progLabel">0 of 0</span><span id="progPct">0%</span></div>
+    </div>
+
+    <div class="card-list" id="cardList"></div>
+
+    <div class="export-bar">
+      <button class="ebtn ebtn-o" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="ebtn ebtn-g" onclick="showSummary()">📊 Summary</button>
+    </div>
+  </div>
+</div>
+
+<!-- BARCODE MODAL -->
+<div class="bc-overlay" id="bcOverlay">
+  <button class="bc-close-x" onclick="closeBc()">✕</button>
+
+  <!-- The gift card -->
+  <div class="gift-card" id="giftCard">
+    <div class="gc-head">
+      <div class="dd-logo-row">
+        <div class="dd-badge"><div class="dd-badge-inner"><div class="dd-badge-d">D</div></div></div>
+        <div>
+          <div class="dd-text-name">Dunkin'</div>
+          <div class="dd-text-sub">Gift Card</div>
+        </div>
+      </div>
+      <div class="gc-card-type">Dunkin' Rewards Card</div>
+      <div class="gc-card-name" id="gcName">Card #1</div>
+    </div>
+
+    <div class="gc-body">
+      <div class="gc-bal-pill">
+        <div>
+          <div class="gc-bal-lbl">Current Balance</div>
+          <div class="gc-bal-amt" id="gcBal">–</div>
+        </div>
+        <div class="gc-bal-icon">☕</div>
+      </div>
+
+      <div class="gc-barcode-zone">
+        <svg id="bcSvg"></svg>
+        <div class="gc-scan-label">Scan at register</div>
+      </div>
+
+      <div class="gc-details">
+        <div>
+          <div class="gc-detail-lbl">Card Number</div>
+          <div class="gc-detail-val" id="gcNum">–</div>
+        </div>
+        <div style="text-align:right">
+          <div class="gc-detail-lbl">PIN</div>
+          <div class="gc-pin-val" id="gcPin">–</div>
+        </div>
+      </div>
+
+      <div class="gc-actions">
+        <button class="gc-btn gc-btn-web" onclick="window.open('https://www.dunkindonuts.com/en/dunkin-cards/check-balance','_blank')">🌐 Balance</button>
+        <button class="gc-btn gc-btn-done" onclick="markDoneFromBc()">✅ Used</button>
+        <button class="gc-btn gc-btn-skip" onclick="skipFromBc()">⏭ Skip</button>
+        <button class="gc-btn gc-btn-close" onclick="closeBc()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEXT / PREV NAVIGATION (outside card, below) -->
+  <div class="bc-nav">
+    <button class="bc-nav-btn bc-prev" onclick="bcNavigate(-1)">← Prev</button>
+    <div class="bc-counter" id="bcCounter">1 / 120</div>
+    <button class="bc-nav-btn bc-next" onclick="bcNavigate(1)">Next Card →</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="mTitle"></h2><p id="mMsg"></p>
+    <div class="modal-btns">
+      <button class="mbtn-o" id="mOk">Confirm</button>
+      <button class="mbtn-g" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 120 CARDS ──
+const INITIAL = [
+  ["6154925506963065","31118531"],["6167641225868137","07396554"],["6167637803348380","09019033"],
+  ["6170679412802608","77339403"],["6170678830841061","00625682"],["6170679727771829","37488811"],
+  ["6154928336012757","45038826"],["6166750970054543","80091481"],["6133395768629560","65165787"],
+  ["6154925288898118","46062283"],["6134439803949927","95621897"],["6170682150317017","49180089"],
+  ["6148495986566254","01431835"],["6164309720444102","75667209"],["6160664887814231","53706090"],
+  ["6165999543671037","44646976"],["6164308482496833","07068043"],["6170680135013309","16667163"],
+  ["6164308987237146","29807355"],["6167638105361445","02076242"],["6160669599521692","53210944"],
+  ["6164310628639075","58579355"],["6165847184350678","21529689"],["6151221988573979","45955723"],
+  ["6167638796740452","17536923"],["6161830105278879","14716945"],["6160668689104415","90539331"],
+  ["6142179068393880","42908987"],["6152968668308113","79305705"],["6154926010176794","15339633"],
+  ["6151800705280037","36147369"],["6160665492274860","69306418"],["6148491618518742","89081467"],
+  ["6170678710297267","94502603"],["6154927449075516","87598411"],["6174018145916964","43498051"],
+  ["6093593311083259","25756763"],["6083019369509404","20612233"],["6167641172967076","41105651"],
+  ["6161883875439012","28261162"],["6170681803321591","43506499"],["6170681282832057","04694187"],
+  ["6170677971198989","87564835"],["6105831343535567","45505065"],["6167642557793882","02845178"],
+  ["6083025081914437","58555163"],["6148492844993629","41483160"],["6174026570503995","97041105"],
+  ["6154927522797372","35802744"],["6119099485786972","69306418"],["6134954289569012","13981547"],
+  ["6151251977258004","45824920"],["6147006191438074","62568811"],["6165846524518054","54814363"],
+  ["6084768609399485","62757067"],["6148493436907605","84133946"],["6161890317914198","81255595"],
+  ["6164730935556428","43883123"],["6151802642402108","37766762"],["6160667378465354","63172978"],
+  ["6154925404534358","32766243"],["6164310833422128","83169769"],["6083023291527069","75487851"],
+  ["6170679825516046","60618826"],["6164310016527489","80140435"],["6154928254412983","90555803"],
+  ["6147012575551168","62831483"],["6160666278485413","55900458"],["6165847156767242","61086394"],
+  ["6121123183111717","15109786"],["6160667255231768","73243891"],["6151801297759214","69076906"],
+  ["6096742450317764","79141019"],["6083018660059646","07350184"],["6164680445107243","43669819"],
+  ["6170669707675035","39699387"],["6110667589180630","07715643"],["6098291354528407","54568755"],
+  ["6135014833668517","62782441"],["6096754830891362","81231483"],["6161855340235812","52111571"],
+  ["6164309293287014","36343979"],["6146993111872488","81211195"],["6096753585289983","16454907"],
+  ["6161847231614715","09528106"],["6113082048854071","25003249"],["6164308959570112","96763523"],
+  ["6161838559441563","44008089"],["6148488636674910","39206778"],["6083499394511085","60078880"],
+  ["6167642071941584","52954555"],["6150205277003146","23692506"],["6135002243220729","00119850"],
+  ["6106708377216713","58828744"],["6148495512855514","67312050"],["6164735230992697","16280699"],
+  ["6165792451859919","79895034"],["6106705662093173","66411291"],["6165999827899538","38534585"],
+  ["6174011265516173","68391203"],["6170678066195423","37651121"],["6161833788778940","60644346"],
+  ["6151230554051077","92085034"],["6098294544297697","76146179"],["6154927935366818","45431587"],
+  ["6115417698482632","02114363"],["6161885175747071","52642219"],["6154928320546906","70479370"],
+  ["6165999821874205","93504704"],["6151797981680352","83497689"],["6116970923303978","94445283"],
+  ["6170680563271069","21440179"],["6167641992583131","51997930"],["6083020299831629","70250282"],
+  ["6148489082675149","33091099"],["6106706443244543","95179771"],["6150708593562833","81114577"],
+  ["6148494177201904","88292811"],["6133398881509621","86067944"]
+];
+
+const KEY = 'ddStack_v6';
+let cards = loadCards();
+let currentIdx = 0;       // index in raw cards[]
+let currentFilter = 'all';
+let currentSort = 'default';
+let bcIdx = -1;           // index in cards[] currently shown in barcode modal
+let sortedView = [];      // current sorted+filtered view for list (used for bc navigation)
+
+function loadCards() {
+  try { const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&s.length) return s; } catch(e){}
+  return INITIAL.map((r,i)=>({id:i+1,number:r[0],pin:r[1],nickname:`Card #${i+1}`,status:'pending',balance:null}));
+}
+function save(){ localStorage.setItem(KEY,JSON.stringify(cards)); }
+
+// ── SORTED VIEW ──
+// sortedView is the ordered list shown in the right panel (and used for bc prev/next)
+function getSortedView(){
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  let list = cards.map((c,i)=>({...c,_i:i})).filter(c=>{
+    const mf = currentFilter==='all'||c.status===currentFilter;
+    const mq = !q||c.number.includes(q)||c.pin.includes(q)||c.nickname.toLowerCase().includes(q);
+    return mf&&mq;
+  });
+  if(currentSort==='bal'){
+    list.sort((a,b)=>{
+      const ba = a.balance===null?-Infinity:a.balance;
+      const bb = b.balance===null?-Infinity:b.balance;
+      return bb-ba; // highest first
+    });
+  } else if(currentSort==='num'){
+    list.sort((a,b)=>a.number.localeCompare(b.number));
+  }
+  return list;
+}
+
+// ── FOCUS PANEL ──
+function showCard(idx){
+  const c=cards[idx]; if(!c) return;
+  document.getElementById('cardDisplay').style.display='flex';
+  document.getElementById('doneScreen').classList.remove('show');
+  document.getElementById('curIdx').textContent=idx+1;
+  document.getElementById('totalCt').textContent=cards.length;
+  document.getElementById('dispNum').textContent=fmt(c.number);
+  document.getElementById('dispPin').textContent=c.pin;
+  document.getElementById('dispBal').textContent=c.balance!==null?'$'+c.balance.toFixed(2):'–';
+  document.getElementById('balInput').value=c.balance!==null?c.balance:'';
+  document.getElementById('zeroCheck').checked=c.balance===0;
+  ['s1','s2','s3','s4'].forEach(s=>document.getElementById(s).classList.remove('active','done'));
+  document.getElementById('s1').classList.add('active');
+}
+function fmt(n){ return n.replace(/(.{4})/g,'$1 ').trim(); }
+
+function goTo(idx){
+  if(idx<0) idx=0; if(idx>=cards.length) idx=cards.length-1;
+  currentIdx=idx; showCard(idx); renderList(); scrollActive();
+}
+
+function copyNum(){ navigator.clipboard.writeText(cards[currentIdx].number).then(()=>{ flash('cbtn-num','✅ Copied!'); document.getElementById('s1').classList.add('done'); document.getElementById('s2').classList.add('active'); }); }
+function copyPin(){ navigator.clipboard.writeText(cards[currentIdx].pin).then(()=>{ flash('cbtn-pin','✅ Copied!'); document.getElementById('s2').classList.add('done'); document.getElementById('s3').classList.add('active'); }); }
+function flash(cls,msg){ const b=document.querySelector('.'+cls),o=b.innerHTML; b.innerHTML=msg; b.classList.add('copied'); setTimeout(()=>{b.innerHTML=o;b.classList.remove('copied');},1500); }
+function handleZeroCheck(){ document.getElementById('balInput').value=document.getElementById('zeroCheck').checked?'0':''; }
+
+function saveAndNext(){
+  const c=cards[currentIdx];
+  const raw=document.getElementById('balInput').value;
+  const bal=raw===''?null:parseFloat(parseFloat(raw).toFixed(2));
+  c.balance=bal; c.status=bal!==null?'done':'pending'; save();
+  document.getElementById('s4').classList.add('done');
+  toast(`✅ ${c.nickname}${bal!==null?' — $'+bal.toFixed(2):' saved'}`);
+  advanceToNext(); updateStats(); renderList(); scrollActive();
+}
+function advanceToNext(){
+  const next=cards.findIndex((c,i)=>i>currentIdx&&c.status==='pending');
+  if(next!==-1){currentIdx=next;showCard(next);return;}
+  const any=cards.findIndex(c=>c.status==='pending');
+  if(any!==-1){currentIdx=any;showCard(any);toast('🔁 Looped to first pending');return;}
+  showDone();
+}
+function skipCard(){ cards[currentIdx].status='skip'; save(); toast(`⏭ Skipped`); advanceToNext(); updateStats(); renderList(); scrollActive(); }
+function showDone(){
+  document.getElementById('cardDisplay').style.display='none';
+  document.getElementById('doneScreen').classList.add('show');
+  const total=cards.filter(c=>c.balance!==null).reduce((s,c)=>s+c.balance,0);
+  document.getElementById('doneTotal').textContent='$'+total.toFixed(2);
+  document.getElementById('doneSub').textContent=`${cards.filter(c=>c.status==='done').length} checked · ${cards.filter(c=>c.balance===0).length} empty · ${cards.filter(c=>c.status==='skip').length} skipped`;
+}
+function restartFromFirst(){
+  document.getElementById('cardDisplay').style.display='flex';
+  document.getElementById('doneScreen').classList.remove('show');
+  currentIdx=0; showCard(0); renderList();
+}
+
+// ── BARCODE MODAL ──
+function openBarcode(cardIdx){
+  bcIdx = cardIdx;
+  renderBarcodeCard(cardIdx, false);
+  document.getElementById('bcOverlay').classList.add('open');
+}
+
+function renderBarcodeCard(cardIdx, animate){
+  const c = cards[cardIdx]; if(!c) return;
+  bcIdx = cardIdx;
+
+  const gc = document.getElementById('giftCard');
+  if(animate==='right'){ gc.classList.remove('gc-swipe','gc-swipe-left'); void gc.offsetWidth; gc.classList.add('gc-swipe'); }
+  else if(animate==='left'){ gc.classList.remove('gc-swipe','gc-swipe-left'); void gc.offsetWidth; gc.classList.add('gc-swipe-left'); }
+
+  document.getElementById('gcName').textContent = c.nickname;
+  document.getElementById('gcNum').textContent = fmt(c.number);
+  document.getElementById('gcPin').textContent = c.pin;
+  document.getElementById('gcBal').textContent = c.balance!==null ? '$'+c.balance.toFixed(2) : 'Not checked yet';
+
+  try {
+    JsBarcode('#bcSvg', c.number, {
+      format:'CODE128', width:2.4, height:70,
+      displayValue:false, margin:4, background:'#ffffff', lineColor:'#111'
+    });
+  } catch(e){ console.warn(e); }
+
+  // Update counter using sortedView position
+  const pos = sortedView.findIndex(x=>x._i===cardIdx);
+  const total = sortedView.length;
+  document.getElementById('bcCounter').textContent = pos>=0 ? `${pos+1} / ${total}` : `Card ${cardIdx+1}`;
+
+  // Also sync the main focus panel
+  currentIdx = cardIdx; showCard(cardIdx); renderList(); scrollActive();
+}
+
+// Navigate inside the barcode modal using the sortedView order
+function bcNavigate(dir){
+  const pos = sortedView.findIndex(x=>x._i===bcIdx);
+  if(pos===-1) return;
+  let newPos = pos + dir;
+  if(newPos<0) newPos=sortedView.length-1;
+  if(newPos>=sortedView.length) newPos=0;
+  const newCardIdx = sortedView[newPos]._i;
+  renderBarcodeCard(newCardIdx, dir>0?'right':'left');
+}
+
+function closeBc(){ document.getElementById('bcOverlay').classList.remove('open'); }
+function markDoneFromBc(){
+  if(bcIdx<0) return;
+  cards[bcIdx].status='done'; save();
+  toast(`✅ ${cards[bcIdx].nickname} marked used`);
+  updateStats(); renderList();
+  // auto-advance to next
+  bcNavigate(1);
+}
+function skipFromBc(){
+  if(bcIdx<0) return;
+  cards[bcIdx].status='skip'; save();
+  toast(`⏭ Skipped ${cards[bcIdx].nickname}`);
+  updateStats(); renderList();
+  bcNavigate(1);
+}
+
+// Close modal on bg click
+document.getElementById('bcOverlay').addEventListener('click', function(e){
+  if(e.target===this) closeBc();
+});
+
+// Keyboard nav inside modal
+document.addEventListener('keydown', e=>{
+  if(!document.getElementById('bcOverlay').classList.contains('open')) return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') bcNavigate(1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp') bcNavigate(-1);
+  if(e.key==='Escape') closeBc();
+});
+
+// ── LIST ──
+function renderList(){
+  sortedView = getSortedView();
+  const el = document.getElementById('cardList');
+  if(!sortedView.length){ el.innerHTML=`<div style="text-align:center;padding:40px;color:var(--muted);font-size:0.79rem">No cards match.</div>`; return; }
+  el.innerHTML = sortedView.map((c,rank)=>{
+    const isActive = c._i===currentIdx;
+    const rc = isActive?'card-row active':c.status==='done'?'card-row done':c.status==='skip'?'card-row skipped':'card-row';
+    const badge = c.status==='done'?`<span class="badge b-done">✅</span>`:c.status==='skip'?`<span class="badge b-skip">skip</span>`:`<span class="badge b-pending">•</span>`;
+    const bal = c.balance!==null?`<span class="cr-bal${c.balance===0?' zero':''}">${c.balance===0?'$0':'$'+c.balance.toFixed(2)}</span>`:'';
+    const rankLabel = currentSort==='bal'&&c.balance!==null ? `#${rank+1}` : `${c._i+1}`;
+    return `<div class="${rc}" id="cr${c.id}" onclick="jumpTo(${c._i})">
+      <div class="cr-rank">${rankLabel}</div>
+      <div class="cr-info">
+        <div class="cr-nick">${esc(c.nickname)}</div>
+        <div class="cr-num">•••• ${c.number.slice(-4)} · PIN ${c.pin}</div>
+      </div>
+      <div class="cr-right">${bal}${badge}</div>
+    </div>`;
+  }).join('');
+}
+
+function jumpTo(idx){ currentIdx=idx; showCard(idx); renderList(); }
+function scrollActive(){
+  setTimeout(()=>{ const el=document.getElementById('cr'+cards[currentIdx]?.id); if(el) el.scrollIntoView({block:'nearest',behavior:'smooth'}); },80);
+}
+function setFilter(f){
+  currentFilter=f;
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('f-'+f).classList.add('on');
+  renderList();
+}
+function setSort(s){
+  currentSort=s;
+  document.querySelectorAll('.sb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('sort-'+s).classList.add('on');
+  renderList();
+  // If sorting by balance high-first, jump to the first one in the sorted view
+  if(s==='bal' && sortedView.length){
+    const firstWithBal = sortedView.find(c=>c.balance!==null&&c.balance>0);
+    if(firstWithBal){ currentIdx=firstWithBal._i; showCard(currentIdx); scrollActive(); }
+  }
+  toast(s==='bal'?'💰 Sorted highest balance first':s==='num'?'🔢 Sorted by card number':'↕ Default order');
+}
+
+// ── STATS ──
+function updateStats(){
+  const t=cards.length,d=cards.filter(c=>c.status==='done').length,l=cards.filter(c=>c.status==='pending').length;
+  const bal=cards.filter(c=>c.balance!==null).reduce((s,c)=>s+c.balance,0);
+  document.getElementById('hTotal').textContent=t;
+  document.getElementById('hDone').textContent=d;
+  document.getElementById('hLeft').textContent=l;
+  document.getElementById('hBal').textContent='$'+bal.toFixed(2);
+  const pct=t?Math.round((d/t)*100):0;
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progLabel').textContent=`${d} of ${t} checked`;
+  document.getElementById('progPct').textContent=pct+'%';
+}
+
+// ── ACTIONS ──
+function resetAll(){ showModal('Reset All?','Clear all balances and reset every card to Pending?',()=>{ cards.forEach(c=>{c.status='pending';c.balance=null;}); save();currentIdx=0;showCard(0);updateStats();renderList(); document.getElementById('cardDisplay').style.display='flex'; document.getElementById('doneScreen').classList.remove('show'); toast('↩ All cards reset.'); }); }
+function confirmClear(){ showModal('Clear Everything?',`Permanently delete all ${cards.length} cards?`,()=>{ cards=[];save();updateStats();renderList();toast('🗑 Cleared.'); }); }
+function exportCSV(){
+  const rows=[['Rank','Card Number','PIN','Status','Balance']];
+  const view=getSortedView();
+  view.forEach((c,i)=>rows.push([i+1,c.number,c.pin,c.status,c.balance!==null?'$'+c.balance.toFixed(2):'']));
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));
+  a.download='dunkin-balances.csv'; a.click(); toast('⬇ CSV exported in current sort order!');
+}
+function showSummary(){
+  const done=cards.filter(c=>c.status==='done');
+  const total=done.reduce((s,c)=>s+(c.balance||0),0);
+  const top=done.filter(c=>c.balance>0).sort((a,b)=>b.balance-a.balance).slice(0,5);
+  const topStr=top.map((c,i)=>`  ${i+1}. ${c.nickname}: $${c.balance.toFixed(2)}`).join('\n');
+  alert(`📊 DUNKIN' CARD SUMMARY\n\nTotal cards: ${cards.length}\nChecked: ${done.length}\nWith balance: ${done.filter(c=>c.balance>0).length}\nEmpty ($0): ${done.filter(c=>c.balance===0).length}\nSkipped: ${cards.filter(c=>c.status==='skip').length}\nPending: ${cards.filter(c=>c.status==='pending').length}\n\n💰 TOTAL BALANCE: $${total.toFixed(2)}\n\n🏆 TOP 5 CARDS:\n${topStr||'  (none checked yet)'}`);
+}
+
+// ── UTILS ──
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+let toastT;
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2600);}
+let modalCb=null;
+function showModal(t,m,cb){document.getElementById('mTitle').textContent=t;document.getElementById('mMsg').textContent=m;modalCb=cb;document.getElementById('modalBg').classList.add('open');}
+document.getElementById('mOk').onclick=()=>{closeModal();if(modalCb)modalCb();};
+function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+document.getElementById('modalBg').addEventListener('click',e=>{if(e.target===document.getElementById('modalBg'))closeModal();});
+document.getElementById('balInput').addEventListener('keydown',e=>{if(e.key==='Enter')saveAndNext();});
+
+// ── INIT ──
+sortedView = getSortedView();
+showCard(0); updateStats(); renderList();
+</script>
+</body>
+</html>
